@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TarikhQuest — Architecture Documentation</title>
+<style>
+  :root {
+    --primary: #0B5D4B;
+    --secondary: #D4AF37;
+    --bg: #F7F5EF;
+    --code-bg: #1e1e2e;
+    --code-text: #d4d4d4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg);
+    color: #1e1e1e;
+    line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(135deg, var(--primary), #0f7a63);
+    color: #fff;
+    padding: 48px 24px;
+    text-align: center;
+  }
+  header h1 {
+    margin: 0 0 8px;
+    font-size: 2.4rem;
+    letter-spacing: 1px;
+  }
+  header p {
+    margin: 0;
+    color: var(--secondary);
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  nav.toc {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px 28px;
+    margin: -32px auto 32px;
+    max-width: 1100px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+    position: relative;
+  }
+  nav.toc h2 {
+    margin-top: 0;
+    color: var(--primary);
+    font-size: 1.2rem;
+  }
+  nav.toc ol {
+    columns: 2;
+    padding-left: 20px;
+  }
+  nav.toc a {
+    color: var(--primary);
+    text-decoration: none;
+  }
+  nav.toc a:hover { text-decoration: underline; }
+
+  section {
+    background: #fff;
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+  }
+  h2 {
+    color: var(--primary);
+    border-bottom: 3px solid var(--secondary);
+    padding-bottom: 8px;
+    margin-top: 0;
+  }
+  h3 {
+    color: var(--primary);
+    margin-top: 24px;
+  }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 16px;
+    border-radius: 12px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+  code {
+    font-family: 'Fira Code', 'Consolas', monospace;
+  }
+  p code, li code {
+    background: #eee;
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--primary);
+    font-size: 0.9em;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 16px 0;
+  }
+  th, td {
+    border: 1px solid #ddd;
+    padding: 8px 12px;
+    text-align: left;
+  }
+  th {
+    background: var(--primary);
+    color: #fff;
+  }
+  tr:nth-child(even) { background: #f7f5ef; }
+  .badge {
+    display: inline-block;
+    background: var(--secondary);
+    color: #1e1e1e;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin: 2px;
+  }
+  footer {
+    text-align: center;
+    padding: 32px;
+    color: #888;
+    font-size: 0.9rem;
+  }
+  .top-link {
+    display: inline-block;
+    margin-top: 12px;
+    font-size: 0.85rem;
+    color: var(--primary);
+    text-decoration: none;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🕌 TarikhQuest</h1>
+  <p>"Jejak Peradaban Islam" — Complete Architecture &amp; Implementation Documentation</p>
+</header>
+
+<nav class="toc">
+  <h2>Daftar Isi</h2>
+  <ol>
+    <li><a href="#folder-structure">Folder Structure</a></li>
+    <li><a href="#theme">Theme Constants</a></li>
+    <li><a href="#firestore-schema">Firestore Schema</a></li>
+    <li><a href="#navigation">Navigation Flow</a></li>
+    <li><a href="#models">Data Models</a></li>
+    <li><a href="#widgets">Core Reusable Widgets</a></li>
+    <li><a href="#state">State Management</a></li>
+    <li><a href="#xp-level">XP &amp; Level Calculator</a></li>
+    <li><a href="#qr">QR Scanner Logic</a></li>
+    <li><a href="#quiz">Quiz Engine</a></li>
+    <li><a href="#story">Story Mode Screen</a></li>
+    <li><a href="#home">Home Dashboard</a></li>
+    <li><a href="#missions">Mission Seed Data</a></li>
+    <li><a href="#badges">Achievement / Badge Definitions</a></li>
+    <li><a href="#hakim">Hakim AI Guide</a></li>
+    <li><a href="#admin">Teacher/Admin Dashboard</a></li>
+    <li><a href="#security">Firestore Security Rules</a></li>
+    <li><a href="#deps">Dependencies</a></li>
+    <li><a href="#flutterflow">FlutterFlow Mapping Notes</a></li>
+    <li><a href="#deploy">Build &amp; Deployment Checklist</a></li>
+  </ol>
+</nav>
+
+<div class="container">
+
+<section id="folder-structure">
+<h2>1. Folder Structure (Flutter Clean Architecture)</h2>
+<pre><code>lib/
+├── main.dart
+├── core/
+│   ├── constants/
+│   │   ├── app_colors.dart
+│   │   ├── app_text_styles.dart
+│   │   ├── app_assets.dart
+│   │   └── app_routes.dart
+│   ├── theme/
+│   │   └── app_theme.dart
+│   ├── utils/
+│   │   ├── xp_calculator.dart
+│   │   ├── level_calculator.dart
+│   │   ├── date_helper.dart
+│   │   └── validators.dart
+│   ├── widgets/
+│   │   ├── glass_card.dart
+│   │   ├── mission_card.dart
+│   │   ├── progress_bar_animated.dart
+│   │   ├── badge_widget.dart
+│   │   ├── primary_button.dart
+│   │   ├── xp_chip.dart
+│   │   ├── avatar_widget.dart
+│   │   └── hakim_bubble.dart
+│   └── services/
+│       ├── firebase_service.dart
+│       ├── auth_service.dart
+│       ├── firestore_service.dart
+│       ├── qr_service.dart
+│       └── analytics_service.dart
+├── data/
+│   ├── models/
+│   │   ├── user_model.dart
+│   │   ├── mission_model.dart
+│   │   ├── chapter_model.dart
+│   │   ├── quiz_model.dart
+│   │   ├── achievement_model.dart
+│   │   ├── badge_model.dart
+│   │   ├── progress_model.dart
+│   │   ├── artifact_model.dart
+│   │   ├── daily_challenge_model.dart
+│   │   └── leaderboard_model.dart
+│   └── repositories/
+│       ├── auth_repository.dart
+│       ├── mission_repository.dart
+│       ├── quiz_repository.dart
+│       ├── progress_repository.dart
+│       ├── achievement_repository.dart
+│       └── leaderboard_repository.dart
+├── presentation/
+│   ├── splash/
+│   │   └── splash_screen.dart
+│   ├── auth/
+│   │   ├── login_screen.dart
+│   │   └── register_screen.dart
+│   ├── home/
+│   │   ├── home_dashboard_screen.dart
+│   │   └── widgets/
+│   │       ├── streak_widget.dart
+│   │       ├── continue_mission_card.dart
+│   │       └── daily_challenge_card.dart
+│   ├── mission/
+│   │   ├── mission_list_screen.dart
+│   │   ├── mission_detail_screen.dart
+│   │   └── story_screen.dart
+│   ├── qr/
+│   │   └── qr_scan_screen.dart
+│   ├── puzzle/
+│   │   ├── puzzle_screen.dart
+│   │   └── widgets/
+│   │       ├── drag_drop_puzzle.dart
+│   │       └── matching_puzzle.dart
+│   ├── quiz/
+│   │   ├── quiz_screen.dart
+│   │   └── widgets/
+│   │       ├── mcq_widget.dart
+│   │       ├── drag_drop_quiz.dart
+│   │       └── matching_quiz.dart
+│   ├── reward/
+│   │   └── reward_screen.dart
+│   ├── codex/
+│   │   ├── codex_screen.dart
+│   │   ├── timeline_screen.dart
+│   │   ├── figures_screen.dart
+│   │   └── glossary_screen.dart
+│   ├── achievement/
+│   │   └── achievement_screen.dart
+│   ├── leaderboard/
+│   │   └── leaderboard_screen.dart
+│   ├── profile/
+│   │   └── profile_screen.dart
+│   └── admin/
+│       ├── admin_login_screen.dart
+│       ├── admin_dashboard_screen.dart
+│       ├── manage_mission_screen.dart
+│       ├── manage_qr_screen.dart
+│       └── analytics_screen.dart
+├── state/ (Riverpod/Provider)
+│   ├── auth_provider.dart
+│   ├── user_provider.dart
+│   ├── mission_provider.dart
+│   ├── quiz_provider.dart
+│   ├── progress_provider.dart
+│   └── gamification_provider.dart
+└── navigation/
+    └── app_router.dart (go_router)
+</code></pre>
+<p>Bottom navigation (5 tabs): <span class="badge">Mission</span> <span class="badge">Scan QR</span> <span class="badge">Codex</span> <span class="badge">Achievement</span> <span class="badge">Profile</span> (Leaderboard accessible via Achievement tab or home shortcut).</p>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="theme">
+<h2>2. Theme Constants</h2>
+
+<h3>app_colors.dart</h3>
+<pre><code>class AppColors {
+  static const primary = Color(0xFF0B5D4B);
+  static const secondary = Color(0xFFD4AF37);
+  static const background = Color(0xFFF7F5EF);
+  static const glassWhite = Color(0x66FFFFFF);
+  static const success = Color(0xFF4CAF50);
+  static const error = Color(0xFFE57373);
+  static const textDark = Color(0xFF1E1E1E);
+  static const textMuted = Color(0xFF8A8A8A);
+}</code></pre>
+
+<h3>app_text_styles.dart</h3>
+<pre><code>class AppTextStyles {
+  static const heading1 = TextStyle(fontFamily: 'Poppins', fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.textDark);
+  static const heading2 = TextStyle(fontFamily: 'Poppins', fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.textDark);
+  static const body = TextStyle(fontFamily: 'Poppins', fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.textDark);
+  static const caption = TextStyle(fontFamily: 'Poppins', fontSize: 12, fontWeight: FontWeight.w400, color: AppColors.textMuted);
+  static const button = TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white);
+}</code></pre>
+
+<h3>app_theme.dart</h3>
+<pre><code>final appTheme = ThemeData(
+  scaffoldBackgroundColor: AppColors.background,
+  fontFamily: 'Poppins',
+  colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
+  cardTheme: CardTheme(
+    elevation: 0,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+  ),
+  elevatedButtonTheme: ElevatedButtonThemeData(
+    style: ElevatedButton.styleFrom(
+      backgroundColor: AppColors.primary,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+      textStyle: AppTextStyles.button,
+    ),
+  ),
+);</code></pre>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="firestore-schema">
+<h2>3. Firestore Schema</h2>
+<pre><code>users (collection)
+  {uid}
+    name: string
+    email: string
+    avatarUrl: string
+    class: string
+    role: "student" | "teacher" | "admin"
+    level: number
+    xp: number
+    coins: number
+    currentChapterId: string
+    streak: number
+    lastActiveDate: timestamp
+    completedMissions: array&lt;string&gt;
+    unlockedBadges: array&lt;string&gt;
+    createdAt: timestamp
+
+chapters (collection)
+  {chapterId}
+    title: string
+    description: string
+    order: number
+    coverImageUrl: string
+    isLocked: bool
+    requiredLevel: number
+
+missions (collection)
+  {missionId}
+    chapterId: string (ref)
+    title: string                  // e.g. "Rahasia Sang Astrolab"
+    description: string
+    illustrationUrl: string
+    difficulty: "easy"|"medium"|"hard"
+    xpReward: number
+    coinReward: number
+    order: number
+    storySteps: array&lt;map&gt;         // {text, imageUrl, npcName, dialogueType}
+    requiresQR: bool
+    qrCodeId: string (nullable)
+    puzzleId: string (ref)
+    quizId: string (ref)
+    badgeIdOnComplete: string (nullable)
+    subtopic: string               // maps to curriculum subtopic
+    isActive: bool
+
+quiz (collection)
+  {quizId}
+    missionId: string (ref)
+    timerSeconds: number
+    questions: array&lt;map&gt;
+      - type: "mcq"
+        question: string
+        options: array&lt;string&gt; (5 items)
+        correctIndex: number
+        points: number
+      - type: "dragdrop"
+        question: string
+        items: array&lt;string&gt;
+        correctOrder: array&lt;string&gt;
+        points: number
+      - type: "matching"
+        pairs: array&lt;map{left,right}&gt;
+        points: number
+
+puzzles (collection)
+  {puzzleId}
+    missionId: string (ref)
+    type: "dragdrop"|"matching"|"image-assembly"
+    data: map
+    solution: map
+    hintText: string               // used by Hakim
+
+achievement (collection)  // badge definitions
+  {badgeId}
+    name: string          // "Desert Explorer", "Hijrah Hero", etc.
+    description: string
+    iconUrl: string
+    criteria: map { type: "mission_complete"|"chapter_complete"|"streak"|"score", value: any }
+
+progress (collection)
+  {uid}_{missionId}  (doc id composite)
+    uid: string (ref)
+    missionId: string (ref)
+    status: "locked"|"in_progress"|"completed"
+    quizScore: number
+    puzzleCompleted: bool
+    storyViewed: bool
+    qrScanned: bool
+    xpEarned: number
+    completedAt: timestamp
+
+leaderboard (collection)
+  {uid}
+    name: string
+    avatarUrl: string
+    class: string
+    totalXp: number
+    level: number
+    rank: number (computed client-side or via Cloud Function)
+
+artifact (collection)  // codex / hidden items
+  {artifactId}
+    name: string
+    description: string
+    imageUrl: string
+    chapterId: string (ref)
+    unlockedByMissionId: string (ref)
+    type: "figure"|"map"|"object"|"timeline_event"
+
+dailyChallenge (collection)
+  {challengeId}
+    date: string (YYYY-MM-DD)
+    title: string
+    description: string
+    type: "quiz"|"mission"|"streak"
+    targetId: string
+    bonusXp: number
+    activeUsers: array&lt;string&gt;
+
+qrCodes (collection)
+  {qrId}
+    code: string (unique)
+    type: "story"|"video"|"mission"|"artifact"|"quiz"|"clue"|"bonusXP"
+    targetId: string
+    bonusXp: number
+    createdBy: string (teacher uid)
+    classId: string
+</code></pre>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="navigation">
+<h2>4. Navigation Flow (go_router)</h2>
+<pre><code>final appRouter = GoRouter(
+  initialLocation: '/splash',
+  routes: [
+    GoRoute(path: '/splash', builder: (_, __) =&gt; const SplashScreen()),
+    GoRoute(path: '/login', builder: (_, __) =&gt; const LoginScreen()),
+    GoRoute(
+      path: '/home',
+      builder: (_, __) =&gt; const HomeDashboardScreen(),
+      routes: [
+        GoRoute(path: 'missions', builder: (_, __) =&gt; const MissionListScreen()),
+        GoRoute(
+          path: 'missions/:missionId',
+          builder: (_, s) =&gt; MissionDetailScreen(missionId: s.pathParameters['missionId']!),
+          routes: [
+            GoRoute(path: 'story', builder: (_, s) =&gt; StoryScreen(missionId: s.pathParameters['missionId']!)),
+            GoRoute(path: 'scan', builder: (_, s) =&gt; QrScanScreen(missionId: s.pathParameters['missionId']!)),
+            GoRoute(path: 'puzzle', builder: (_, s) =&gt; PuzzleScreen(missionId: s.pathParameters['missionId']!)),
+            GoRoute(path: 'quiz', builder: (_, s) =&gt; QuizScreen(missionId: s.pathParameters['missionId']!)),
+            GoRoute(path: 'reward', builder: (_, s) =&gt; RewardScreen(missionId: s.pathParameters['missionId']!)),
+          ],
+        ),
+        GoRoute(path: 'codex', builder: (_, __) =&gt; const CodexScreen()),
+        GoRoute(path: 'achievements', builder: (_, __) =&gt; const AchievementScreen()),
+        GoRoute(path: 'leaderboard', builder: (_, __) =&gt; const LeaderboardScreen()),
+        GoRoute(path: 'profile', builder: (_, __) =&gt; const ProfileScreen()),
+      ],
+    ),
+    GoRoute(path: '/admin/login', builder: (_, __) =&gt; const AdminLoginScreen()),
+    GoRoute(path: '/admin/dashboard', builder: (_, __) =&gt; const AdminDashboardScreen()),
+  ],
+);</code></pre>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="models">
+<h2>5. Data Models</h2>
+
+<h3>user_model.dart</h3>
+<pre><code>class UserModel {
+  final String uid, name, email, avatarUrl, classId, role, currentChapterId;
+  final int level, xp, coins, streak;
+  final DateTime lastActiveDate;
+  final List&lt;String&gt; completedMissions, unlockedBadges;
+
+  UserModel({required this.uid, required this.name, required this.email,
+    required this.avatarUrl, required this.classId, required this.role,
+    required this.currentChapterId, required this.level, required this.xp,
+    required this.coins, required this.streak, required this.lastActiveDate,
+    required this.completedMissions, required this.unlockedBadges});
+
+  factory UserModel.fromMap(Map&lt;String, dynamic&gt; m, String id) =&gt; UserModel(
+    uid: id, name: m['name'] ?? '', email: m['email'] ?? '',
+    avatarUrl: m['avatarUrl'] ?? '', classId: m['class'] ?? '',
+    role: m['role'] ?? 'student', currentChapterId: m['currentChapterId'] ?? '',
+    level: m['level'] ?? 1, xp: m['xp'] ?? 0, coins: m['coins'] ?? 0,
+    streak: m['streak'] ?? 0,
+    lastActiveDate: (m['lastActiveDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
+    completedMissions: List&lt;String&gt;.from(m['completedMissions'] ?? []),
+    unlockedBadges: List&lt;String&gt;.from(m['unlockedBadges'] ?? []),
+  );
+
+  Map&lt;String, dynamic&gt; toMap() =&gt; {
+    'name': name, 'email': email, 'avatarUrl': avatarUrl, 'class': classId,
+    'role': role, 'currentChapterId': currentChapterId, 'level': level,
+    'xp': xp, 'coins': coins, 'streak': streak,
+    'lastActiveDate': Timestamp.fromDate(lastActiveDate),
+    'completedMissions': completedMissions, 'unlockedBadges': unlockedBadges,
+  };
+}</code></pre>
+
+<h3>mission_model.dart</h3>
+<pre><code>class MissionModel {
+  final String id, chapterId, title, description, illustrationUrl, difficulty;
+  final int xpReward, coinReward, order;
+  final List&lt;StoryStep&gt; storySteps;
+  final bool requiresQR;
+  final String? qrCodeId, puzzleId, quizId, badgeIdOnComplete;
+  final String subtopic;
+  final bool isActive;
+
+  MissionModel({required this.id, required this.chapterId, required this.title,
+    required this.description, required this.illustrationUrl, required this.difficulty,
+    required this.xpReward, required this.coinReward, required this.order,
+    required this.storySteps, required this.requiresQR, this.qrCodeId,
+    this.puzzleId, this.quizId, this.badgeIdOnComplete, required this.subtopic,
+    required this.isActive});
+
+  factory MissionModel.fromMap(Map&lt;String, dynamic&gt; m, String id) =&gt; MissionModel(
+    id: id, chapterId: m['chapterId'], title: m['title'], description: m['description'],
+    illustrationUrl: m['illustrationUrl'] ?? '', difficulty: m['difficulty'] ?? 'easy',
+    xpReward: m['xpReward'] ?? 0, coinReward: m['coinReward'] ?? 0, order: m['order'] ?? 0,
+    storySteps: (m['storySteps'] as List? ?? []).map((s) =&gt; StoryStep.fromMap(s)).toList(),
+    requiresQR: m['requiresQR'] ?? false, qrCodeId: m['qrCodeId'],
+    puzzleId: m['puzzleId'], quizId: m['quizId'], badgeIdOnComplete: m['badgeIdOnComplete'],
+    subtopic: m['subtopic'] ?? '', isActive: m['isActive'] ?? true,
+  );
+}
+
+class StoryStep {
+  final String text, imageUrl, npcName, dialogueType;
+  StoryStep({required this.text, required this.imageUrl, required this.npcName, required this.dialogueType});
+  factory StoryStep.fromMap(Map&lt;String, dynamic&gt; m) =&gt; StoryStep(
+    text: m['text'] ?? '', imageUrl: m['imageUrl'] ?? '',
+    npcName: m['npcName'] ?? '', dialogueType: m['dialogueType'] ?? 'narration');
+}</code></pre>
+
+<h3>quiz_model.dart</h3>
+<pre><code>class QuizModel {
+  final String id, missionId;
+  final int timerSeconds;
+  final List&lt;QuizQuestion&gt; questions;
+  QuizModel({required this.id, required this.missionId, required this.timerSeconds, required this.questions});
+}
+
+class QuizQuestion {
+  final String type, question;
+  final List&lt;String&gt;? options;
+  final int? correctIndex;
+  final List&lt;String&gt;? items, correctOrder;
+  final List&lt;Map&lt;String, String&gt;&gt;? pairs;
+  final int points;
+  QuizQuestion({required this.type, required this.question, this.options,
+    this.correctIndex, this.items, this.correctOrder, this.pairs, required this.points});
+}</code></pre>
+
+<p><em>(Model lain — <code>ChapterModel</code>, <code>AchievementModel</code>, <code>ProgressModel</code>, <code>ArtifactModel</code>, <code>DailyChallengeModel</code>, <code>LeaderboardModel</code> — mengikuti pola <code>fromMap</code>/<code>toMap</code> yang sama, sesuai skema Firestore di atas.)</em></p>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="widgets">
+<h2>6. Core Reusable Widgets</h2>
+
+<h3>glass_card.dart</h3>
+<pre><code>class GlassCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsets padding;
+  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(16)});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.35),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white.withOpacity(0.4)),
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, 8))],
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}</code></pre>
+
+<h3>progress_bar_animated.dart</h3>
+<pre><code>class AnimatedProgressBar extends StatelessWidget {
+  final double progress; // 0.0 - 1.0
+  final Color color;
+  const AnimatedProgressBar({super.key, required this.progress, this.color = AppColors.secondary});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Stack(
+        children: [
+          Container(height: 12, color: Colors.grey.shade200),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 800),
+            curve: Curves.easeOutCubic,
+            height: 12,
+            width: MediaQuery.of(context).size.width * progress,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [color, AppColors.primary]),
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}</code></pre>
+
+<h3>mission_card.dart</h3>
+<pre><code>class MissionCard extends StatelessWidget {
+  final MissionModel mission;
+  final double progress;
+  final VoidCallback onContinue;
+  const MissionCard({super.key, required this.mission, required this.progress, required this.onContinue});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 16, offset: const Offset(0, 6))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            child: Hero(
+              tag: 'mission_${mission.id}',
+              child: Image.network(mission.illustrationUrl, height: 160, width: double.infinity, fit: BoxFit.cover),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(mission.title, style: AppTextStyles.heading2),
+                const SizedBox(height: 6),
+                Text(mission.description, style: AppTextStyles.body, maxLines: 2, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    DifficultyChip(level: mission.difficulty),
+                    const SizedBox(width: 8),
+                    XPChip(xp: mission.xpReward),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                AnimatedProgressBar(progress: progress),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(onPressed: onContinue, child: const Text('Continue')),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}</code></pre>
+
+<h3>xp_chip.dart</h3>
+<pre><code>class XPChip extends StatelessWidget {
+  final int xp;
+  const XPChip({super.key, required this.xp});
+  @override
+  Widget build(BuildContext context) =&gt; Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(color: AppColors.secondary.withOpacity(0.15), borderRadius: BorderRadius.circular(12)),
+    child: Text('+$xp XP', style: const TextStyle(color: AppColors.secondary, fontWeight: FontWeight.w600, fontSize: 12)),
+  );
+}</code></pre>
+
+<h3>hakim_bubble.dart — AI guide NPC</h3>
+<pre><code>class HakimBubble extends StatelessWidget {
+  final String message;
+  final VoidCallback? onTap;
+  const HakimBubble({super.key, required this.message, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(radius: 24, backgroundImage: const AssetImage('assets/images/hakim.png')),
+          const SizedBox(width: 10),
+          Expanded(
+            child: GlassCard(
+              padding: const EdgeInsets.all(12),
+              child: Text(message, style: AppTextStyles.body),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}</code></pre>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="state">
+<h2>7. State Management (Riverpod)</h2>
+
+<h3>auth_provider.dart</h3>
+<pre><code>final authStateProvider = StreamProvider&lt;User?&gt;((ref) =&gt; FirebaseAuth.instance.authStateChanges());</code></pre>
+
+<h3>user_provider.dart</h3>
+<pre><code>final currentUserProvider = StreamProvider&lt;UserModel?&gt;((ref) {
+  final auth = ref.watch(authStateProvider).value;
+  if (auth == null) return Stream.value(null);
+  return FirebaseFirestore.instance.collection('users').doc(auth.uid)
+    .snapshots().map((d) =&gt; d.exists ? UserModel.fromMap(d.data()!, d.id) : null);
+});</code></pre>
+
+<h3>mission_provider.dart</h3>
+<pre><code>final missionsByChapterProvider = StreamProvider.family&lt;List&lt;MissionModel&gt;, String&gt;((ref, chapterId) {
+  return FirebaseFirestore.instance.collection('missions')
+    .where('chapterId', isEqualTo: chapterId)
+    .where('isActive', isEqualTo: true)
+    .orderBy('order')
+    .snapshots()
+    .map((s) =&gt; s.docs.map((d) =&gt; MissionModel.fromMap(d.data(), d.id)).toList());
+});
+
+final missionProgressProvider = StreamProvider.family&lt;ProgressModel?, String&gt;((ref, missionId) {
+  final uid = ref.watch(authStateProvider).value?.uid;
+  if (uid == null) return Stream.value(null);
+  final docId = '${uid}_$missionId';
+  return FirebaseFirestore.instance.collection('progress').doc(docId)
+    .snapshots().map((d) =&gt; d.exists ? ProgressModel.fromMap(d.data()!, d.id) : null);
+});</code></pre>
+
+<h3>gamification_provider.dart</h3>
+<pre><code>final gamificationProvider = Provider((ref) =&gt; GamificationService());
+
+class GamificationService {
+  Future&lt;void&gt; awardXP(String uid, int xpAmount, int coinAmount) async {
+    final userRef = FirebaseFirestore.instance.collection('users').doc(uid);
+    await FirebaseFirestore.instance.runTransaction((tx) async {
+      final snap = await tx.get(userRef);
+      final currentXp = (snap.data()?['xp'] ?? 0) as int;
+      final currentLevel = (snap.data()?['level'] ?? 1) as int;
+      final newXp = currentXp + xpAmount;
+      final newLevel = LevelCalculator.levelFromXP(newXp);
+      tx.update(userRef, {
+        'xp': newXp,
+        'level': newLevel,
+        'coins': FieldValue.increment(coinAmount),
+      });
+      if (newLevel &gt; currentLevel) {
+        // trigger level-up celebration via local state/notification
+      }
+    });
+  }
+
+  Future&lt;void&gt; completeMission(String uid, MissionModel mission, int quizScore) async {
+    final progressRef = FirebaseFirestore.instance.collection('progress').doc('${uid}_${mission.id}');
+    await progressRef.set({
+      'uid': uid, 'missionId': mission.id, 'status': 'completed',
+      'quizScore': quizScore, 'xpEarned': mission.xpReward,
+      'completedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    await FirebaseFirestore.instance.collection('users').doc(uid).update({
+      'completedMissions': FieldValue.arrayUnion([mission.id]),
+    });
+
+    await awardXP(uid, mission.xpReward, mission.coinReward);
+
+    if (mission.badgeIdOnComplete != null) {
+      await unlockBadge(uid, mission.badgeIdOnComplete!);
+    }
+
+    await updateStreak(uid);
+    await syncLeaderboard(uid);
+  }
+
+  Future&lt;void&gt; unlockBadge(String uid, String badgeId) async {
+    await FirebaseFirestore.instance.collection('users').doc(uid).update({
+      'unlockedBadges': FieldValue.arrayUnion([badgeId]),
+    });
+  }
+
+  Future&lt;void&gt; updateStreak(String uid) async {
+    final userRef = FirebaseFirestore.instance.collection('users').doc(uid);
+    final snap = await userRef.get();
+    final last = (snap.data()?['lastActiveDate'] as Timestamp?)?.toDate();
+    final now = DateTime.now();
+    int streak = (snap.data()?['streak'] ?? 0) as int;
+
+    if (last != null) {
+      final diff = DateTime(now.year, now.month, now.day)
+        .difference(DateTime(last.year, last.month, last.day)).inDays;
+      if (diff == 1) {
+        streak += 1;
+      } else if (diff &gt; 1) {
+        streak = 1;
+      }
+      // diff == 0 -&gt; same day, no change
+    } else {
+      streak = 1;
+    }
+
+    await userRef.update({'streak': streak, 'lastActiveDate': Timestamp.fromDate(now)});
+  }
+
+  Future&lt;void&gt; syncLeaderboard(String uid) async {
+    final userSnap = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+    final data = userSnap.data()!;
+    await FirebaseFirestore.instance.collection('leaderboard').doc(uid).set({
+      'name': data['name'], 'avatarUrl': data['avatarUrl'], 'class': data['class'],
+      'totalXp': data['xp'], 'level': data['level'],
+    });
+  }
+}</code></pre>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="xp-level">
+<h2>8. XP &amp; Level Calculator</h2>
+
+<h3>xp_calculator.dart</h3>
+<pre><code>class XPCalculator {
+  static int calculateQuizXP(int correctAnswers, int totalQuestions, int baseXP) {
+    final ratio = correctAnswers / totalQuestions;
+    return (baseXP * ratio).round();
+  }
+
+  static int calculateBonusXP({required bool qrScanned, required bool puzzleSolved, required bool perfectScore}) {
+    int bonus = 0;
+    if (qrScanned) bonus += 5;
+    if (puzzleSolved) bonus += 10;
+    if (perfectScore) bonus += 15;
+    return bonus;
+  }
+}</code></pre>
+
+<h3>level_calculator.dart</h3>
+<pre><code>class LevelCalculator {
+  // Level thresholds: cumulative XP needed = 100 * level^1.5
+  static int levelFromXP(int xp) {
+    int level = 1;
+    while (xp &gt;= xpRequiredForLevel(level + 1)) {
+      level++;
+    }
+    return level;
+  }
+
+  static int xpRequiredForLevel(int level) {
+    return (100 * pow(level, 1.5)).round();
+  }
+
+  static double progressToNextLevel(int xp) {
+    final currentLevel = levelFromXP(xp);
+    final currentThreshold = xpRequiredForLevel(currentLevel);
+    final nextThreshold = xpRequiredForLevel(currentLevel + 1);
+    return (xp - currentThreshold) / (nextThreshold - currentThreshold);
+  }
+}</code></pre>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="qr">
+<h2>9. QR Scanner Logic</h2>
+
+<h3>qr_service.dart (using mobile_scanner package)</h3>
+<pre><code>class QrService {
+  Future&lt;QrResult?&gt; processScan(String rawCode) async {
+    final doc = await FirebaseFirestore.instance.collection('qrCodes')
+      .where('code', isEqualTo: rawCode).limit(1).get();
+
+    if (doc.docs.isEmpty) return null;
+
+    final data = doc.docs.first.data();
+    return QrResult(
+      type: data['type'],
+      targetId: data['targetId'],
+      bonusXp: data['bonusXp'] ?? 0,
+    );
+  }
+}
+
+class QrResult {
+  final String type, targetId;
+  final int bonusXp;
+  QrResult({required this.type, required this.targetId, required this.bonusXp});
+}</code></pre>
+
+<h3>qr_scan_screen.dart</h3>
+<pre><code>class QrScanScreen extends ConsumerWidget {
+  final String missionId;
+  const QrScanScreen({super.key, required this.missionId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Scan QR Artefak')),
+      body: MobileScanner(
+        onDetect: (capture) async {
+          final code = capture.barcodes.first.rawValue;
+          if (code == null) return;
+
+          final result = await ref.read(qrServiceProvider).processScan(code);
+          if (result == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('QR tidak dikenali')));
+            return;
+          }
+
+          // mark progress
+          final uid = ref.read(authStateProvider).value!.uid;
+          await FirebaseFirestore.instance.collection('progress')
+            .doc('${uid}_$missionId')
+            .set({'qrScanned': true}, SetOptions(merge: true));
+
+          await ref.read(gamificationProvider).awardXP(uid, result.bonusXp, 0);
+
+          switch (result.type) {
+            case 'story':
+              context.push('/home/missions/$missionId/story');
+              break;
+            case 'puzzle':
+              context.push('/home/missions/$missionId/puzzle');
+              break;
+            case 'quiz':
+              context.push('/home/missions/$missionId/quiz');
+              break;
+            case 'artifact':
+              _showArtifactDialog(context, result.targetId);
+              break;
+            default:
+              context.pop();
+          }
+        },
+      ),
+    );
+  }
+
+  void _showArtifactDialog(BuildContext context, String artifactId) {
+    showDialog(context: context, builder: (_) =&gt; ArtifactRevealDialog(artifactId: artifactId));
+  }
+}</code></pre>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="quiz">
+<h2>10. Quiz Engine</h2>
+
+<h3>quiz_screen.dart</h3>
+<pre><code>class QuizScreen extends ConsumerStatefulWidget {
+  final String missionId;
+  const QuizScreen({super.key, required this.missionId});
+  @override
+  ConsumerState&lt;QuizScreen&gt; createState() =&gt; _QuizScreenState();
+}
+
+class _QuizScreenState extends ConsumerState&lt;QuizScreen&gt; {
+  int currentIndex = 0;
+  int score = 0;
+  int correctCount = 0;
+  late Timer timer;
+  int remainingSeconds = 0;
+  Map&lt;int, dynamic&gt; answers = {};
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  void startTimer(int seconds) {
+    remainingSeconds = seconds;
+    timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      setState(() =&gt; remainingSeconds--);
+      if (remainingSeconds &lt;= 0) {
+        t.cancel();
+        _finishQuiz();
+      }
+    });
+  }
+
+  void _onAnswer(int questionIndex, dynamic answer, bool isCorrect, int points) {
+    setState(() {
+      answers[questionIndex] = answer;
+      if (isCorrect) {
+        score += points;
+        correctCount++;
+      }
+    });
+
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (currentIndex &lt; 6) {
+        setState(() =&gt; currentIndex++);
+      } else {
+        _finishQuiz();
+      }
+    });
+  }
+
+  void _finishQuiz() async {
+    timer.cancel();
+    final uid = ref.read(authStateProvider).value!.uid;
+    final mission = await ref.read(missionRepositoryProvider).getMission(widget.missionId);
+
+    final xpEarned = XPCalculator.calculateQuizXP(correctCount, 7, mission.xpReward);
+    await ref.read(gamificationProvider).completeMission(uid, mission, score);
+
+    context.push('/home/missions/${widget.missionId}/reward', extra: {
+      'xp': xpEarned, 'score': score, 'correct': correctCount, 'total': 7,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final quizAsync = ref.watch(quizForMissionProvider(widget.missionId));
+
+    return quizAsync.when(
+      data: (quiz) {
+        if (timer == null) startTimer(quiz.timerSeconds);
+        final question = quiz.questions[currentIndex];
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text('Soal ${currentIndex + 1}/${quiz.questions.length}'),
+            actions: [Padding(padding: const EdgeInsets.all(16), child: Text('⏱ $remainingSeconds s'))],
+          ),
+          body: Padding(
+            padding: const EdgeInsets.all(20),
+            child: _buildQuestionWidget(question, currentIndex),
+          ),
+        );
+      },
+      loading: () =&gt; const Center(child: CircularProgressIndicator()),
+      error: (e, _) =&gt; Center(child: Text('Error: $e')),
+    );
+  }
+
+  Widget _buildQuestionWidget(QuizQuestion q, int index) {
+    switch (q.type) {
+      case 'mcq':
+        return MCQWidget(question: q, onAnswer: (ans, correct) =&gt; _onAnswer(index, ans, correct, q.points));
+      case 'dragdrop':
+        return DragDropQuizWidget(question: q, onAnswer: (ans, correct) =&gt; _onAnswer(index, ans, correct, q.points));
+      case 'matching':
+        return MatchingQuizWidget(question: q, onAnswer: (ans, correct) =&gt; _onAnswer(index, ans, correct, q.points));
+      default:
+        return const SizedBox();
+    }
+  }
+}</code></pre>
+
+<h3>mcq_widget.dart</h3>
+<pre><code>class MCQWidget extends StatefulWidget {
+  final QuizQuestion question;
+  final Function(int, bool) onAnswer;
+  const MCQWidget({super.key, required this.question, required this.onAnswer});
+
+  @override
+  State&lt;MCQWidget&gt; createState() =&gt; _MCQWidgetState();
+}
+
+class _MCQWidgetState extends State&lt;MCQWidget&gt; {
+  int? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(widget.question.question, style: AppTextStyles.heading2),
+        const SizedBox(height: 20),
+        ...List.generate(widget.question.options!.length, (i) {
+          final isCorrect = i == widget.question.correctIndex;
+          final isSelected = selected == i;
+          Color? color;
+          if (selected != null) {
+            if (isSelected) color = isCorrect ? AppColors.success : AppColors.error;
+            else if (isCorrect) color = AppColors.success.withOpacity(0.3);
+          }
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: GestureDetector(
+              onTap: selected == null ? () {
+                setState(() =&gt; selected = i);
+                widget.onAnswer(i, isCorrect);
+              } : null,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: color ?? Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: color ?? Colors.grey.shade300),
+                ),
+                child: Text(widget.question.options![i], style: AppTextStyles.body),
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+}</code></pre>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="story">
+<h2>11. Story Mode Screen</h2>
+<pre><code>class StoryScreen extends ConsumerStatefulWidget {
+  final String missionId;
+  const StoryScreen({super.key, required this.missionId});
+  @override
+  ConsumerState&lt;StoryScreen&gt; createState() =&gt; _StoryScreenState();
+}
+
+class _StoryScreenState extends ConsumerState&lt;StoryScreen&gt; with SingleTickerProviderStateMixin {
+  int stepIndex = 0;
+  late AnimationController _fadeController;
+
+  @override
+  void initState() {
+    super.initState();
+    _fadeController = AnimationController(vsync: this, duration: const Duration(milliseconds: 500))..forward();
+  }
+
+  void _next(List&lt;StoryStep&gt; steps) {
+    if (stepIndex &lt; steps.length - 1) {
+      setState(() {
+        stepIndex++;
+        _fadeController.forward(from: 0);
+      });
+    } else {
+      // mark story viewed, navigate next
+      context.push('/home/missions/${widget.missionId}/scan');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final missionAsync = ref.watch(missionProvider(widget.missionId));
+
+    return missionAsync.when(
+      data: (mission) {
+        final step = mission.storySteps[stepIndex];
+        return Scaffold(
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: FadeTransition(
+                  opacity: _fadeController,
+                  child: Image.network(step.imageUrl, fit: BoxFit.cover),
+                ),
+              ),
+              Positioned(
+                left: 0, right: 0, bottom: 0,
+                child: GestureDetector(
+                  onTap: () =&gt; _next(mission.storySteps),
+                  child: Container(
+                    margin: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.6),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (step.npcName.isNotEmpty)
+                          Text(step.npcName, style: const TextStyle(color: AppColors.secondary, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 8),
+                        Text(step.text, style: const TextStyle(color: Colors.white, fontSize: 16)),
+                        const SizedBox(height: 8),
+                        const Align(alignment: Alignment.bottomRight, child: Icon(Icons.touch_app, color: Colors.white70)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+      loading: () =&gt; const Center(child: CircularProgressIndicator()),
+      error: (e, _) =&gt; Center(child: Text('Error: $e')),
+    );
+  }
+}</code></pre>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="home">
+<h2>12. Home Dashboard</h2>
+<pre><code>class HomeDashboardScreen extends ConsumerWidget {
+  const HomeDashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userAsync = ref.watch(currentUserProvider);
+
+    return Scaffold(
+      body: userAsync.when(
+        data: (user) {
+          if (user == null) return const SizedBox();
+          final progress = LevelCalculator.progressToNextLevel(user.xp);
+
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Hero(tag: 'avatar', child: AvatarWidget(url: user.avatarUrl, level: user.level)),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(user.name, style: AppTextStyles.heading1),
+                            Text('Level ${user.level} • ${user.xp} XP', style: AppTextStyles.caption),
+                          ],
+                        ),
+                      ),
+                      StreakWidget(streak: user.streak),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  AnimatedProgressBar(progress: progress),
+                  const SizedBox(height: 24),
+                  Text('Lanjutkan Petualangan', style: AppTextStyles.heading2),
+                  const SizedBox(height: 12),
+                  ContinueMissionCard(chapterId: user.currentChapterId),
+                  const SizedBox(height: 24),
+                  Text('Tantangan Hari Ini', style: AppTextStyles.heading2),
+                  const SizedBox(height: 12),
+                  const DailyChallengeCard(),
+                  const SizedBox(height: 24),
+                  Text('Lencana Terbaru', style: AppTextStyles.heading2),
+                  const SizedBox(height: 12),
+                  RecentBadgesRow(badgeIds: user.unlockedBadges),
+                ],
+              ),
+            ),
+          );
+        },
+        loading: () =&gt; const Center(child: CircularProgressIndicator()),
+        error: (e, _) =&gt; Center(child: Text('Error: $e')),
+      ),
+      bottomNavigationBar: const AppBottomNav(),
+    );
+  }
+}</code></pre>
+
+<h3>app_bottom_nav.dart</h3>
+<pre><code>class AppBottomNav extends StatelessWidget {
+  const AppBottomNav({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final location = GoRouterState.of(context).uri.toString();
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, -4))],
+      ),
+      child: NavigationBar(
+        selectedIndex: _indexFromLocation(location),
+        onDestinationSelected: (i) =&gt; _onTap(context, i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map), label: 'Mission'),
+          NavigationDestination(icon: Icon(Icons.qr_code_scanner), label: 'Scan'),
+          NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Codex'),
+          NavigationDestination(icon: Icon(Icons.emoji_events_outlined), selectedIcon: Icon(Icons.emoji_events), label: 'Achievement'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
+        ],
+      ),
+    );
+  }
+
+  int _indexFromLocation(String loc) {
+    if (loc.contains('missions')) return 0;
+    if (loc.contains('scan')) return 1;
+    if (loc.contains('codex')) return 2;
+    if (loc.contains('achievements')) return 3;
+    if (loc.contains('profile')) return 4;
+    return 0;
+  }
+
+  void _onTap(BuildContext context, int i) {
+    switch (i) {
+      case 0: context.go('/home/missions'); break;
+      case 1: context.go('/home/scan'); break;
+      case 2: context.go('/home/codex'); break;
+      case 3: context.go('/home/achievements'); break;
+      case 4: context.go('/home/profile'); break;
+    }
+  }
+}</code></pre>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="missions">
+<h2>13. Mission Seed Data Mapping (Chapter → Mission Examples)</h2>
+<pre><code>// seed_missions.dart — example structure for Chapter 1 (run once via admin script)
+final chapter1Missions = [
+  {
+    'title': 'Jejak Padang Pasir',
+    'subtopic': 'Kondisi masyarakat Arab pra Islam',
+    'description': 'Telusuri kehidupan masyarakat Arab sebelum Islam datang.',
+    'difficulty': 'easy', 'xpReward': 30, 'coinReward': 10, 'order': 1,
+  },
+  {
+    'title': 'Berhala dan Kepercayaan',
+    'subtopic': 'Kepercayaan masyarakat Arab',
+    'description': 'Pelajari sistem kepercayaan bangsa Arab Jahiliyah.',
+    'difficulty': 'easy', 'xpReward': 30, 'coinReward': 10, 'order': 2,
+  },
+  {
+    'title': 'Tatanan Sosial Jahiliyah',
+    'subtopic': 'Kondisi sosial',
+    'difficulty': 'easy', 'xpReward': 30, 'order': 3,
+  },
+  {
+    'title': 'Jalur Sutra dan Perdagangan',
+    'subtopic': 'Kondisi ekonomi',
+    'difficulty': 'medium', 'xpReward': 40, 'order': 4,
+  },
+  {
+    'title': 'Suku-Suku dan Kekuasaan',
+    'subtopic': 'Kondisi politik',
+    'difficulty': 'medium', 'xpReward': 40, 'order': 5,
+  },
+  {
+    'title': 'Sang Pembawa Cahaya',
+    'subtopic': 'Riwayat Nabi',
+    'difficulty': 'easy', 'xpReward': 35, 'order': 6,
+  },
+  {
+    'title': 'Wahyu Pertama di Gua Hira',
+    'subtopic': 'Permulaan dakwah',
+    'difficulty': 'medium', 'xpReward': 50, 'badgeIdOnComplete': 'time_traveler', 'order': 7,
+  },
+  {
+    'title': 'Lingkaran Pertama: Dakwah Sirriyah',
+    'subtopic': 'Sirriyah',
+    'difficulty': 'medium', 'xpReward': 45, 'order': 8,
+  },
+  {
+    'title': 'Seruan Terbuka: Dakwah Jahr',
+    'subtopic': 'Jahr',
+    'difficulty': 'medium', 'xpReward': 45, 'order': 9,
+  },
+  {
+    'title': 'Tantangan Kaum Quraisy',
+    'subtopic': 'Respon Quraisy',
+    'difficulty': 'hard', 'xpReward': 60, 'order': 10,
+  },
+  {
+    'title': 'Hijrah ke Negeri Habsyah',
+    'subtopic': 'Hijrah Habsy',
+    'difficulty': 'hard', 'xpReward': 55, 'badgeIdOnComplete': 'desert_explorer', 'order': 11,
+  },
+  {
+    'title': 'Perjalanan Pahit ke Thaif',
+    'subtopic': 'Hijrah Thaif',
+    'difficulty': 'hard', 'xpReward': 55, 'order': 12,
+  },
+  {
+    'title': 'Janji Suci di Aqabah',
+    'subtopic': 'Perjanjian Aqabah',
+    'difficulty': 'hard', 'xpReward': 60, 'badgeIdOnComplete': 'hijrah_hero', 'order': 13,
+  },
+];
+</code></pre>
+<p>Chapter 2 mengikuti pola yang sama dengan subtopik: Kondisi Madinah, Hijrah, Persaudaraan Muhajirin-Anshar (badge: <code>guardian_of_quran</code>), Piagam Madinah, Perekonomian, Badar, Uhud, Khandaq, Hudaibiyah, Fathu Mekah (badge: <code>history_master</code>), Haji Wada.</p>
+<p>Chapter 3: 4 mission (Abu Bakar, Umar, Utsman, Ali) — masing-masing dengan story + puzzle + quiz + badge (misal <code>golden_historian</code> untuk penyelesaian penuh chapter via Cloud Function trigger).</p>
+<p>Chapter 4 (Daulah Umayyah): mission untuk History, Caliphs, Social development, Politics, Science, Culture — badge: <code>umayyah_scholar</code>.</p>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="badges">
+<h2>14. Achievement / Badge Definitions</h2>
+<pre><code>final badgeDefinitions = [
+  {'id': 'desert_explorer', 'name': 'Desert Explorer', 'criteria': {'type': 'mission_complete', 'value': 'hijrah_habsy_mission'}},
+  {'id': 'hijrah_hero', 'name': 'Hijrah Hero', 'criteria': {'type': 'mission_complete', 'value': 'aqabah_mission'}},
+  {'id': 'guardian_of_quran', 'name': 'Guardian of Quran', 'criteria': {'type': 'chapter_complete', 'value': 'chapter_2'}},
+  {'id': 'history_master', 'name': 'History Master', 'criteria': {'type': 'chapter_complete', 'value': 'chapter_1'}},
+  {'id': 'umayyah_scholar', 'name': 'Umayyah Scholar', 'criteria': {'type': 'chapter_complete', 'value': 'chapter_4'}},
+  {'id': 'golden_historian', 'name': 'Golden Historian', 'criteria': {'type': 'score', 'value': 100}},
+  {'id': 'time_traveler', 'name': 'Time Traveler', 'criteria': {'type': 'mission_complete', 'value': 'wahyu_pertama_mission'}},
+  {'id': 'knowledge_hunter', 'name': 'Knowledge Hunter', 'criteria': {'type': 'streak', 'value': 7}},
+];</code></pre>
+
+<p>Badge unlocking via Cloud Function trigger pada penulisan koleksi <code>progress</code> (direkomendasikan untuk badge tingkat chapter/streak agar terhindar dari race condition di client):</p>
+
+<pre><code>// functions/index.js (Cloud Functions)
+exports.checkAchievements = functions.firestore
+  .document('progress/{progressId}')
+  .onWrite(async (change, context) =&gt; {
+    const after = change.after.data();
+    if (!after || after.status !== 'completed') return;
+
+    const uid = after.uid;
+    const userRef = admin.firestore().collection('users').doc(uid);
+    const userSnap = await userRef.get();
+    const user = userSnap.data();
+
+    // Example: streak-based badge
+    if (user.streak &gt;= 7 &amp;&amp; !user.unlockedBadges.includes('knowledge_hunter')) {
+      await userRef.update({
+        unlockedBadges: admin.firestore.FieldValue.arrayUnion(['knowledge_hunter']),
+      });
+    }
+
+    // Chapter completion check
+    const missionsSnap = await admin.firestore().collection('missions')
+      .where('chapterId', isEqualTo: after.chapterId).get();
+    const allCompleted = missionsSnap.docs.every(m =&gt; user.completedMissions.includes(m.id));
+    if (allCompleted) {
+      const badgeMap = {chapter_1: 'history_master', chapter_2: 'guardian_of_quran', chapter_4: 'umayyah_scholar'};
+      const badgeId = badgeMap[after.chapterId];
+      if (badgeId &amp;&amp; !user.unlockedBadges.includes(badgeId)) {
+        await userRef.update({ unlockedBadges: admin.firestore.FieldValue.arrayUnion([badgeId]) });
+      }
+    }
+  });</code></pre>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="hakim">
+<h2>15. Hakim AI Guide</h2>
+<pre><code>// hakim_service.dart
+class HakimService {
+  final hints = {
+    'wahyu_pertama_mission': 'Coba ingat: malaikat apa yang membawa wahyu pertama di Gua Hira?',
+    'aqabah_mission': 'Perjanjian ini melibatkan penduduk dari kota mana di sebelah utara Mekah?',
+    // ... per mission, stored in puzzles.hintText
+  };
+
+  String getHintForPuzzle(String hintText) =&gt; hintText;
+
+  String getMotivation(int streak) {
+    if (streak &gt;= 7) return 'Luar biasa! Kamu sudah konsisten 7 hari berturut-turut!';
+    if (streak &gt;= 3) return 'Pertahankan semangatmu, Penjelajah Waktu!';
+    return 'Setiap langkah kecil membawamu lebih dekat ke pengetahuan.';
+  }
+
+  String explainHistory(String subtopic) {
+    final explanations = {
+      'Kepercayaan masyarakat Arab': 'Sebelum Islam, masyarakat Arab menyembah berhala yang ditempatkan di sekitar Ka\'bah...',
+      // populate per subtopic
+    };
+    return explanations[subtopic] ?? 'Mari kita jelajahi bersama, Penjelajah!';
+  }
+}</code></pre>
+<p>Hakim muncul sebagai widget <code>HakimBubble</code> mengambang yang ditampilkan di atas halaman mission/puzzle/story, dipicu melalui <code>Stack</code> + <code>Positioned</code> dengan dialog tap-to-expand yang menampilkan hint/penjelasan.</p>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="admin">
+<h2>16. Teacher/Admin Dashboard</h2>
+<pre><code>// admin_dashboard_screen.dart — key sections
+class AdminDashboardScreen extends ConsumerWidget {
+  const AdminDashboardScreen({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Teacher Dashboard')),
+      body: GridView.count(
+        padding: const EdgeInsets.all(20),
+        crossAxisCount: 2,
+        crossAxisSpacing: 16, mainAxisSpacing: 16,
+        children: [
+          AdminMenuCard(icon: Icons.add_box, label: 'Tambah Mission', onTap: () =&gt; context.push('/admin/missions/new')),
+          AdminMenuCard(icon: Icons.qr_code, label: 'Kelola QR Code', onTap: () =&gt; context.push('/admin/qr')),
+          AdminMenuCard(icon: Icons.analytics, label: 'Analitik Belajar', onTap: () =&gt; context.push('/admin/analytics')),
+          AdminMenuCard(icon: Icons.leaderboard, label: 'Monitor Progress', onTap: () =&gt; context.push('/admin/progress')),
+          AdminMenuCard(icon: Icons.file_download, label: 'Export Laporan', onTap: () =&gt; _exportReport(ref)),
+        ],
+      ),
+    );
+  }
+
+  Future&lt;void&gt; _exportReport(WidgetRef ref) async {
+    final students = await FirebaseFirestore.instance.collection('users')
+      .where('role', isEqualTo: 'student').get();
+
+    final csv = StringBuffer('Nama,Kelas,Level,XP,Mission Selesai,Streak\n');
+    for (final doc in students.docs) {
+      final d = doc.data();
+      csv.writeln('${d['name']},${d['class']},${d['level']},${d['xp']},${(d['completedMissions'] as List).length},${d['streak']}');
+    }
+    // write to file via path_provider + share_plus
+  }
+}</code></pre>
+<p>Halaman analitik mengagregasi rata-rata XP per kelas, tingkat penyelesaian mission, dan skor kuis menggunakan query Firestore yang dikelompokkan di sisi client atau melalui Cloud Function terjadwal yang menulis ke koleksi <code>analytics</code>.</p>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="security">
+<h2>17. Firestore Security Rules</h2>
+<pre><code>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuth() { return request.auth != null; }
+    function isOwner(uid) { return request.auth.uid == uid; }
+    function isTeacher() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['teacher', 'admin'];
+    }
+
+    match /users/{uid} {
+      allow read: if isAuth();
+      allow write: if isOwner(uid) || isTeacher();
+    }
+    match /missions/{id} { allow read: if isAuth(); allow write: if isTeacher(); }
+    match /chapters/{id} { allow read: if isAuth(); allow write: if isTeacher(); }
+    match /quiz/{id} { allow read: if isAuth(); allow write: if isTeacher(); }
+    match /puzzles/{id} { allow read: if isAuth(); allow write: if isTeacher(); }
+    match /achievement/{id} { allow read: if isAuth(); allow write: if isTeacher(); }
+    match /progress/{id} {
+      allow read: if isAuth() &amp;&amp; (id.matches(request.auth.uid + '_.*') || isTeacher());
+      allow write: if isAuth() &amp;&amp; id.matches(request.auth.uid + '_.*');
+    }
+    match /leaderboard/{uid} { allow read: if isAuth(); allow write: if isOwner(uid); }
+    match /artifact/{id} { allow read: if isAuth(); allow write: if isTeacher(); }
+    match /dailyChallenge/{id} { allow read: if isAuth(); allow write: if isTeacher(); }
+    match /qrCodes/{id} { allow read: if isAuth(); allow write: if isTeacher(); }
+  }
+}</code></pre>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="deps">
+<h2>18. Required Dependencies (pubspec.yaml)</h2>
+<pre><code>dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.4
+  firebase_storage: ^12.3.4
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.1
+  mobile_scanner: ^5.2.3
+  google_fonts: ^6.2.1
+  lottie: ^3.1.3
+  cached_network_image: ^3.4.1
+  fl_chart: ^0.69.0
+  shared_preferences: ^2.3.3
+  path_provider: ^2.1.5
+  share_plus: ^10.1.2
+  intl: ^0.19.0</code></pre>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="flutterflow">
+<h2>19. FlutterFlow Mapping Notes</h2>
+<table>
+<tr><th>Aspek</th><th>Implementasi di FlutterFlow</th></tr>
+<tr><td>Custom Widgets</td><td><code>GlassCard</code>, <code>AnimatedProgressBar</code>, <code>MissionCard</code>, <code>HakimBubble</code></td></tr>
+<tr><td>State</td><td>Gunakan Page State + App State untuk index kuis, timer, dan XP lokal sebelum di-commit</td></tr>
+<tr><td>Backend Query</td><td>Widget Backend Query (Firestore) dengan tipe stream terhubung ke koleksi <code>missions</code>, <code>progress</code>, <code>leaderboard</code></td></tr>
+<tr><td>Custom Actions</td><td><code>awardXP</code>, <code>completeMission</code>, <code>checkAchievements</code>, <code>processQrScan</code> — port langsung dari logika Dart di atas sebagai Custom Action (FlutterFlow mendukung Dart mentah)</td></tr>
+<tr><td>Page Transitions</td><td>"Fade Through" untuk alur Story → QR → Puzzle → Quiz → Reward</td></tr>
+<tr><td>Conditional Visibility</td><td>Untuk status kunci mission berdasarkan <code>requiredLevel</code> vs <code>user.level</code></td></tr>
+<tr><td>Lottie Integration</td><td>Widget animasi unlock badge (file Lottie JSON untuk confetti)</td></tr>
+</table>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+<section id="deploy">
+<h2>20. Build &amp; Deployment Checklist</h2>
+<ol>
+<li>Jalankan <code>flutterfire configure</code> untuk membuat <code>firebase_options.dart</code>.</li>
+<li>Aktifkan Firestore, Authentication (Email/Password + opsional Google), Storage, Cloud Functions.</li>
+<li>Deploy security rules dan Cloud Functions (<code>firebase deploy</code>).</li>
+<li>Seed koleksi <code>chapters</code>, <code>missions</code>, <code>quiz</code>, <code>puzzles</code>, <code>achievement</code>, <code>qrCodes</code> via script admin atau impor konsol Firestore.</li>
+<li>Generate kode QR (misal menggunakan <code>qr_flutter</code> untuk pembuatan sisi guru) yang mengkodekan nilai <code>qrCodes.code</code>; cetak dan tempatkan di sekitar ruang kelas.</li>
+<li>Set <code>minSdkVersion 21</code> di <code>android/app/build.gradle</code> untuk kompatibilitas <code>mobile_scanner</code>.</li>
+<li>Jalankan <code>flutter build apk --release</code> → output di <code>build/app/outputs/flutter-apk/app-release.apk</code>.</li>
+<li>Uji ketahanan offline: aktifkan persistence Firestore (<code>FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: true)</code>).</li>
+</ol>
+<a class="top-link" href="#">↑ Kembali ke atas</a>
+</section>
+
+</div>
+
+<footer>
+  TarikhQuest — "Jejak Peradaban Islam" © 2026. Architecture Documentation for Educational Research Purposes.
+</footer>
+
+</body>
+</html>
